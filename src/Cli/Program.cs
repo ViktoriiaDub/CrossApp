@@ -175,7 +175,7 @@ static void TryDo(string rule, Action action)
     try
     {
         action();
-        Console.WriteLine($"{rule}\n    ВИНЯТОК НЕ СПРАЦЮВАВ — інваріант відсутній!");
+        Console.WriteLine($"{rule}\n    ВИНЯТОК НЕ СПРАЦЮВАВ- інваріант відсутній!");
     }
     catch (Exception ex)
     {
