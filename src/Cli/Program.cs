@@ -60,13 +60,13 @@ var service = new LoanService(store);
 Console.WriteLine($"Сховище: {store.GetType().Name}");
 Console.WriteLine($"Кількість книг у сховищі: {service.AllBooks().Count}\n");
 
-// ЛАБОРАТОРНА РОБОТА 6: Події, делегати Action/Func, лямбди
+//ЛР6
 
-// КРОК 3: Підписка локальним методом (вивід у консоль + запис у logs/app.log)
+//Підписка локальним методом (вивід у консоль + запис у logs/app.log)
 var logPath = Path.Combine(AppContext.BaseDirectory, "logs", "app.log"); //dod7
 Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
 
-void OnLibraryChanged(object? sender, LibraryChangedEventArgs e)
+void OnLibraryChanged(object? sender, LibraryChangedEventArgs e) //перший підписник  (логування)
 {
     string details = e.Kind switch
     {
@@ -78,12 +78,12 @@ void OnLibraryChanged(object? sender, LibraryChangedEventArgs e)
     };
 
     var line = $"{e.At:HH:mm:ss} {e.Kind,-13} [{e.CopyId}] -> {details}";
-    Console.WriteLine($"  [LOG] {line}");
+    Console.WriteLine($"  [LOG] {line}"); //dod3
 
     // Виняток у підписнику не повинен ламати бізнес-операцію в сервісі
     try
     {
-        File.AppendAllText(logPath, line + Environment.NewLine);
+        File.AppendAllText(logPath, line + Environment.NewLine); //запис у файл
     }
     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
     {
@@ -91,11 +91,10 @@ void OnLibraryChanged(object? sender, LibraryChangedEventArgs e)
     }
 }
 
-service.Changed += OnLibraryChanged; //dod4
+service.Changed += OnLibraryChanged; //dod4- підписка2 (к-ість подій)
 
-// КРОК 4: Другий підписник- лямбда із замиканням над локальною змінною.
 // Виводить [COUNT] після кожного [LOG], щоб було видно порядок підписки.
-int changes = 0;
+int changes = 0; //другий підписник
 service.Changed += (_, _) => //dod4 
 {
     changes++;
@@ -155,14 +154,14 @@ Console.WriteLine($"Стан книги '{added3.Title}': {(service.FindBook(add
 // КРОК 7: Делегат Func<BookCopy, bool> замість події (повернення значення)
 Console.WriteLine("=== Крок 7: Пошук через Func<BookCopy, bool> ===");
 
-var issuedBooks = service.SearchBooks(b => b.IsIssued);
+var issuedBooks = service.SearchBooks(b => b.IsIssued); //виклик func
 Console.WriteLine($"Зараз видано книг читачам: {issuedBooks.Count}");
 foreach (var book in issuedBooks)
 {
     Console.WriteLine($"   - {book}");
 }
 
-var availableBooks = service.SearchBooks(b => !b.IsIssued);
+var availableBooks = service.SearchBooks(b => !b.IsIssued);//виклик func
 Console.WriteLine($"Вільних книг у бібліотеці: {availableBooks.Count}");
 
 Console.WriteLine($"\nФайл журналу збережено за шляхом: {logPath}");
@@ -170,7 +169,7 @@ Console.WriteLine("=== Кінець роботи програми ===");
 return 0;
 
 // Допоміжний метод для перевірки винятків
-static void TryDo(string rule, Action action)
+static void TryDo(string rule, Action action) //dod6 action
 {
     try
     {

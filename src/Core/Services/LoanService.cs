@@ -18,7 +18,7 @@ public sealed class LoanService(ILibraryStore store)
     private readonly List<Loan> _loans = [];
     private int _nextLoanNumber = 1;
 
-    // Подія сповіщення про зміни в бібліотеці
+    //dod2
     public event EventHandler<LibraryChangedEventArgs>? Changed; //dod2
 
     private void OnChanged(LibraryChangeKind kind, string copyId, string? readerId = null, DateTime? dueDate = null) =>
@@ -82,7 +82,7 @@ public sealed class LoanService(ILibraryStore store)
 
         _store.Update(copy);
 
-        // Піднімаємо подію ПІСЛЯ успішного повернення
+        // Піднімаємо подію після успішного повернення
         OnChanged(LibraryChangeKind.CopyReturned, copy.Id, loan.ReaderId);
     }
 
