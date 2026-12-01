@@ -70,7 +70,7 @@ void OnLibraryChanged(object? sender, LibraryChangedEventArgs e) //перший 
 {
     string details = e.Kind switch
     {
-        LibraryChangeKind.BookAdded => "додано новий примірник до фонду",
+        LibraryChangeKind.BookAdded => "додано новий примірник до бібліотеки",
         LibraryChangeKind.CopyIssued => $"видано читачу {e.ReaderId} до дати {e.DueDate:yyyy-MM-dd}",
         LibraryChangeKind.CopyReturned => $"повернуто читачем {e.ReaderId}",
         LibraryChangeKind.LoanCanceled => $"видачу скасовано (читач {e.ReaderId})",
@@ -114,7 +114,7 @@ Console.WriteLine($"Подій отримано (очікується 3): {chang
 service.Changed -= OnLibraryChanged; //dod5
 Console.WriteLine("--- Виконано відписку логера (service.Changed -= OnLibraryChanged) ---");
 
-// Тиха операція: запису в лог немає, але дані змінюються і лічильник росте
+// запису в лог немає, але дані змінюються і лічильник росте
 BookCopy added2 = service.AddBookCopy("978-966-03-9999-1", "Тіні забутих предків");
 Loan loan2 = service.IssueBook(added2.Id, "Reader-Olena", DateTime.Now);
 
