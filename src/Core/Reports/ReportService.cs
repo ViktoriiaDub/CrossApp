@@ -1,24 +1,25 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Linq; //dod7
 using Core.Domain;
 using Core.Services;
 
 namespace Core.Reports;
+//dod7 LINQ to Objects, робота з колекціями в пам'яті
 
 public static class ReportService
 {
-    // 1. Прострочені видачі:
+    // Прострочені видачі:
     // фільтрація, сортування, проєкція
-    public static IReadOnlyList<OverdueLoanLine> OverdueLoans(
+    public static IReadOnlyList<OverdueLoanLine> OverdueLoans( //dod2, приймання IEnumerable та повернення IReadOnlyList<DTO>
         IEnumerable<Loan> source, DateTime today) =>
         source
-            .Where(l => l.Status == LoanStatus.Open &&
+            .Where(l => l.Status == LoanStatus.Open && //dod1, фільтрація
                 l.IssuedOn.Date.AddDays(LoanService.DefaultLoanDays)
                 < today.Date)
             .OrderBy(l => l.IssuedOn)
             .ThenBy(l => l.Id, StringComparer.Ordinal)
-            .Select(l => new OverdueLoanLine(
+            .Select(l => new OverdueLoanLine( //dod1, проєкція 
                 l.Id,
                 l.CopyId,
                 l.ReaderId,
@@ -26,25 +27,25 @@ public static class ReportService
                 l.IssuedOn.AddDays(LoanService.DefaultLoanDays),
                 (today.Date - l.IssuedOn.Date
                     .AddDays(LoanService.DefaultLoanDays)).Days))
-            .ToList();
+            .ToList(); //dod4, порожній список для порожнього джерела
 
-    // 2. Топ-N читачів за кількістю видач
-    public static IReadOnlyList<ReaderSummary> TopReaders(
+    //Топ-N читачів за кількістю видач
+    public static IReadOnlyList<ReaderSummary> TopReaders( //dod2
         IEnumerable<Loan> source, int n) =>
         source
             .Where(l => l.Status != LoanStatus.Cancelled)
             .GroupBy(l => l.ReaderId, StringComparer.Ordinal)
             .Select(g => new ReaderSummary(g.Key, g.Count()))
             .OrderByDescending(r => r.LoanCount)
-            .ThenBy(r => r.ReaderId, StringComparer.Ordinal)
-            .Take(n)
+            .ThenBy(r => r.ReaderId, StringComparer.Ordinal) //dod3
+            .Take(n) //dod1, top-n
             .ToList();
 
-    // 3. Групування видань за роком
-    public static IReadOnlyList<GroupSummary> ByYear(
+    //Групування видань за роком
+    public static IReadOnlyList<GroupSummary> ByYear( //dod2
         IEnumerable<BookCopy> source) =>
         source
-            .GroupBy(b => b.Year)
+            .GroupBy(b => b.Year) //dod1, групування 
             .Select(g => new GroupSummary(
                 g.Key,
                 g.Select(b => b.Isbn).Distinct().Count(),
@@ -62,15 +63,15 @@ public static class ReportService
             .Select(g => g.Count())
             .ToList();
 
-        return list.Count == 0
+        return list.Count == 0 //dod4, перевірка порожньої колекції
             ? (0, 0, 0d, 0)
             : (list.Count,
                list.Sum(),
                list.Average(),
-               list.Max());
+               list.Max()); //dod1, агрегати
     }
 
-    // 5. Запит із відкладеним виконанням
+    //Запит із відкладеним виконанням
     public static IEnumerable<BookCopy> AvailableBooks(
         IEnumerable<BookCopy> source) =>
         source.Where(b => !b.IsIssued);
