@@ -13,7 +13,8 @@ public record BookCopyDto(
     string Id,
     string Isbn,
     string Title,
-    bool IsIssued
+    bool IsIssued,
+    int Year = 0 // ЛР7: рік видання
 );
 
 // для Loan.ToDto / FromDto
@@ -23,5 +24,5 @@ public record LoanDto(
     string ReaderId,
     DateTime IssuedOn,
     DateTime? ReturnedOn,
-    LoanStatus Status=LoanStatus.Open
-);  
+    LoanStatus Status = LoanStatus.Open
+);

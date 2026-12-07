@@ -24,7 +24,8 @@ public static class BookCopyConverter
                 string copyId = $"COPY-{dto.Id}-{counter++}";
 
                 // створення доменної сутності через фабричний метод (спрацьовують інваріанти)
-                var copy = BookCopy.Create(copyId, dto.Isbn, dto.Title);
+                var copy = BookCopy.Create(
+                    copyId, dto.Isbn, dto.Title, year: dto.Year);
 
                 validCopies.Add(copy);
             }
