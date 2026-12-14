@@ -8,7 +8,49 @@ using Core.Dto;
 using Core.Events;
 using Core.Import;
 using Core.Storage;
+using System.Reflection;
+using Core.Configuration;
+using Microsoft.Extensions.Configuration;
 
+// ЛР9: завантаження конфігурації
+var envName = Environment.GetEnvironmentVariable(
+    "CROSSAPP_ENVIRONMENT") ?? "Development";
+
+var config = new ConfigurationBuilder()
+    .SetBasePath(AppContext.BaseDirectory)
+    .AddJsonFile("appsettings.json", optional: false)
+    .AddJsonFile($"appsettings.{envName}.json", optional: true)
+    .AddUserSecrets(Assembly.GetExecutingAssembly(), optional: true)
+    .AddEnvironmentVariables(prefix: "CROSSAPP_")
+    .Build();
+
+var options = config.Get<AppOptions>() ?? new AppOptions();
+
+var legacy = Environment.GetEnvironmentVariable(
+    "CROSSAPP_DATA_PATH");
+
+var storage = new StorageOptions
+{
+    DataPath = string.IsNullOrWhiteSpace(legacy)
+        ? options.Storage.DataPath
+        : legacy,
+
+    FileName = options.Storage.FileName
+};
+
+var storagePath = storage.ResolveFullPath(
+    AppContext.BaseDirectory);
+
+Console.WriteLine($"Середовище: {envName}");
+Console.WriteLine($"Файл даних: {storagePath}");
+Console.WriteLine($"Рівень логування: {options.Logging.MinimumLevel}");
+Console.WriteLine($"Термін видачі: {options.Library.LoanDays} днів");
+
+var apiKey = config["Integration:ApiKey"];
+
+Console.WriteLine(string.IsNullOrWhiteSpace(apiKey)
+    ? "ApiKey: не заданий"
+    : "ApiKey: присутній");
 bool useFile = args.Contains("--file");
 // ЛР8: асинхронний імпорт
 if (args.Contains("--import-async"))
@@ -67,8 +109,7 @@ if (args.Contains("--import-async"))
     return 0;
 }
 
-string dataPath = Path.Combine(
-    AppContext.BaseDirectory, "data", "library.json");
+string dataPath = storagePath;
 
 // ЛР7: доступні підкоманди
 //dod5, підкоманди LINQ-звітів
@@ -78,7 +119,9 @@ string[] commands =
     "report-low",
     "report-groups",
     "report-sum",
-    "report-deferred"
+    "report-deferred",
+    "export",
+    "import"
 };
 
 string? command = args.FirstOrDefault(a =>
@@ -86,7 +129,7 @@ string? command = args.FirstOrDefault(a =>
 
 string path = args.FirstOrDefault(a =>
     !a.StartsWith("--") && !commands.Contains(a))
-    ?? Path.Combine("data", "sample.csv");
+    ?? Path.Combine(AppContext.BaseDirectory, "data", "sample.csv");
 
 // 1. Початкові дані з імпорту
 List<BookCopy> initialCopies = [];
@@ -121,7 +164,53 @@ else
 {
     Console.WriteLine($"[Файл імпорту '{path}' не знайдено]\n");
 }
+// ЛР9: експорт та імпорт JSON
+if (command == "export" || command == "import")
+{
+    try
+    {
+        var jsonStore = new FileLibraryStore(storagePath);
 
+        if (command == "export")
+        {
+            int count = jsonStore.Export(initialCopies);
+
+            Console.WriteLine($"Експортовано {count} записів.");
+        }
+        else
+        {
+            var books = jsonStore.List();
+
+            Console.WriteLine(
+                $"Імпортовано {books.Count} записів.");
+
+            foreach (var book in books)
+                Console.WriteLine(book);
+        }
+
+        return 0;
+    }
+    catch (System.Text.Json.JsonException ex)
+    {
+        Console.WriteLine($"Помилка JSON: {ex.Message}");
+        return 1;
+    }
+    catch (IOException ex)
+    {
+        Console.WriteLine($"Помилка файлу: {ex.Message}");
+        return 1;
+    }
+    catch (DomainException ex)
+    {
+        Console.WriteLine($"Дані відхилено: {ex.Message}");
+        return 1;
+    }
+    catch (ArgumentException ex)
+    {
+        Console.WriteLine($"Некоректні дані: {ex.Message}");
+        return 1;
+    }
+}
 bool fileExists = File.Exists(dataPath);
 
 // Ручний DI: вибір реалізації сховища

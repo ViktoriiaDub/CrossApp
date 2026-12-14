@@ -5,39 +5,79 @@ using System.Linq;
 using System.Text.Json;
 using Core.Abstractions;
 using Core.Domain;
+using System.Text.Encodings.Web;
 using Core.Dto; // Простір імен, де лежить BookDto
 
 namespace Core.Storage;
 
 public sealed class FileLibraryStore(string path) : ILibraryStore
 {
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true }; //форматування джисон
+    private static readonly JsonSerializerOptions Options = new()
+{
+    WriteIndented = true,
+    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    PropertyNameCaseInsensitive = true,
+    Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+}; //форматування джисон
     private readonly Dictionary<string, BookCopy> _cache = new(StringComparer.OrdinalIgnoreCase); //словник у пам'яті де зберігаються завантажені книги
     private readonly string _path = Path.GetFullPath(path); //повний шлях до файлу json
     private bool _loaded; //прапорець стану зчитування файлів із диска в _cache
 
-  private void EnsureLoaded()
+private void EnsureLoaded()
 {
-    if (_loaded) return; //якщо зчитувався файл метод завершується 
-    if (File.Exists(_path)) 
+    if (_loaded) return;
+
+    if (File.Exists(_path))
     {
-        // Змінили BookDto на BookCopyDto:
-        var dtos = JsonSerializer.Deserialize<List<BookCopyDto>>(File.ReadAllText(_path)) ?? [];
-        foreach (var dto in dtos) //кожен dto на сутність bookcopy  і у словнник _cache 
-        { 
-            var p = BookCopy.FromDto(dto); 
-            _cache[p.Id] = p; 
+        var dtos = JsonSerializer.Deserialize<List<BookCopyDto>>(
+            File.ReadAllText(_path), Options) ?? [];
+
+        _cache.Clear();
+
+        foreach (var dto in dtos)
+        {
+            var book = BookCopy.FromDto(dto);
+            _cache[book.Id] = book;
         }
     }
+
     _loaded = true;
 }
     //збереження на диск
     private void Flush()
+{
+    Directory.CreateDirectory(
+        Path.GetDirectoryName(_path)!);
+
+    var dtos = _cache.Values
+        .Select(book => book.ToDto())
+        .ToList();
+
+    var tmp = _path + ".tmp";
+
+    File.WriteAllText(
+        tmp,
+        JsonSerializer.Serialize(dtos, Options));
+
+    File.Move(tmp, _path, overwrite: true);
+}
+public int Export(IEnumerable<BookCopy> books)
+{
+    var items = books.ToList();
+
+    _cache.Clear();
+
+    foreach (var book in items)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-        File.WriteAllText(_path,
-            JsonSerializer.Serialize(_cache.Values.Select(p => p.ToDto()).ToList(), Options)); // Мапінг у DTO для збереження на диск
+        _cache[book.Id] = book;
     }
+
+    _loaded = true;
+
+    Flush();
+
+    return _cache.Count;
+}
 //публічні методи контракту ILibraryStore
     public IReadOnlyList<BookCopy> List() //викликає ensure і бере дані з _cache
     {

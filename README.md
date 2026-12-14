@@ -323,6 +323,90 @@ dotnet test
 ```
 
 Результат: 7 успішних тестів, 0 помилок.
+## Лабораторна робота №9
+### Шляхи, JSON, конфігурація та User Secrets
+
+Реалізовано:
+- Типізовані налаштування AppOptions.
+- Профілі Development та Production.
+- Перевизначення конфігурації змінними середовища.
+- Імпорт та експорт JSON.
+- Атомарний запис через тимчасовий файл.
+- Збереження українських символів у UTF-8.
+- Обробку помилок JSON.
+- Зберігання конфіденційних налаштувань через User Secrets.
+- Незалежність шляху до файлів від робочого каталогу.
+
+### Профілі конфігурації
+
+| Параметр | Development | Production |
+|---|---|---|
+| Storage:DataPath | data-dev | data |
+| Storage:FileName | books.json | books.json |
+| Logging:MinimumLevel | Debug | Warning |
+| Library:LoanDays | 14 | 14 |
+
+### Ключі конфігурації
+
+| Ключ | Призначення |
+|---|---|
+| EnvironmentName | Назва середовища |
+| Storage:DataPath | Каталог збереження даних |
+| Storage:FileName | Назва JSON-файлу |
+| Logging:MinimumLevel | Налаштування рівня логування |
+| Library:LoanDays | Налаштування терміну видачі |
+| Integration:ApiKey | Конфіденційний ключ |
+
+### Основні команди
+
+Експорт:
+```bash
+dotnet run --project src/Cli -f net10.0 -- export
+```
+
+Імпорт:
+```bash
+dotnet run --project src/Cli -f net10.0 -- import
+```
+
+### Змінні середовища PowerShell
+
+```powershell
+$env:CROSSAPP_ENVIRONMENT = "Production"
+$env:CROSSAPP_DATA_PATH = "test-data"
+dotnet run --project src/Cli -f net10.0 -- export
+
+Remove-Item Env:CROSSAPP_DATA_PATH
+Remove-Item Env:CROSSAPP_ENVIRONMENT
+```
+
+### Змінні середовища Bash
+
+```bash
+export CROSSAPP_ENVIRONMENT=Production
+export CROSSAPP_DATA_PATH=test-data
+dotnet run --project src/Cli -f net10.0 -- export
+
+unset CROSSAPP_DATA_PATH
+unset CROSSAPP_ENVIRONMENT
+```
+
+### User Secrets
+
+```bash
+dotnet user-secrets init --project src/Cli
+dotnet user-secrets set "Integration:ApiKey" "demo-key" --project src/Cli
+```
+
+Секрети зберігаються поза репозиторієм.
+Програма повідомляє лише про наявність ключа.
+
+### Перевірка проєкту
+
+```bash
+dotnet build
+dotnet test
+```
 
 
 ## Структура Solution
