@@ -287,6 +287,43 @@ LINQ-запит, створений методом Where, виконується
 - Середня кількість примірників на видання: 2,00.
 - Максимальна кількість примірників одного видання: 4.
 
+## Лабораторна робота №8
+
+Асинхронне програмування, обробка винятків,
+скасування операцій та модульне тестування.
+
+### Асинхронний імпорт книг
+
+```powershell
+dotnet run --project src/Cli -f net10.0 -- --import-async data/sample_copy.json
+```
+
+### Перевірка скасування
+
+```powershell
+dotnet run --project src/Cli -f net10.0 -- --import-async data/sample_copy.json --cancel
+```
+
+### Перевірка відсутнього файлу
+
+```powershell
+dotnet run --project src/Cli -f net10.0 -- --import-async missing.json
+```
+
+### Перевірка доменної помилки
+
+```powershell
+dotnet run --project src/Cli -f net10.0 -- --import-async data/invalid.json
+```
+
+### Запуск модульних тестів
+
+```powershell
+dotnet test
+```
+
+Результат: 7 успішних тестів, 0 помилок.
+
 
 ## Структура Solution
 

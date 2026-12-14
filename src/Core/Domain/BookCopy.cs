@@ -61,7 +61,7 @@ public sealed class BookCopy
     public void IssueCopy()
     {
         if (IsIssued)
-            throw new InvalidOperationException(
+            throw new DomainException(
                 $"Примірник книги із ID '{Id}' вже виданий читачеві.");
 
         IsIssued = true;
@@ -71,7 +71,7 @@ public sealed class BookCopy
     public void ReturnCopy()
     {
         if (!IsIssued)
-            throw new InvalidOperationException(
+            throw new DomainException(
                 $"Примірник книги із ID '{Id}' вже знаходиться у бібліотеці.");
 
         IsIssued = false;

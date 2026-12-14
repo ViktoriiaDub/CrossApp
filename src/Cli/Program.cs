@@ -1,4 +1,4 @@
-﻿
+﻿using Core;
 using Core.Reports;
 using Core.Abstractions;
 using Core.Converters;
@@ -10,11 +10,68 @@ using Core.Import;
 using Core.Storage;
 
 bool useFile = args.Contains("--file");
+// ЛР8: асинхронний імпорт
+if (args.Contains("--import-async"))
+{
+    string importPath = args.FirstOrDefault(
+        a => !a.StartsWith("--"))
+        ?? Path.Combine("data", "sample.json");
+
+    using var cts = new CancellationTokenSource();
+
+    Console.CancelKeyPress += (_, e) =>
+    {
+        e.Cancel = true;
+        cts.Cancel();
+    };
+
+    // Демонстрація скасування за таймаутом
+    if (args.Contains("--cancel"))
+    {
+        cts.CancelAfter(TimeSpan.FromMilliseconds(1));
+    }
+
+    var asyncStore = new InMemoryLibraryStore();
+    var asyncService = new LoanService(asyncStore);
+
+    try
+    {
+        var added = await asyncService.ImportAsync(
+            new AsyncBookJsonImporter(),
+            importPath,
+            cts.Token);
+
+        Console.WriteLine($"Імпортовано записів: {added}");
+    }
+    catch (OperationCanceledException)
+    {
+        Console.WriteLine("Імпорт скасовано.");
+    }
+    catch (DomainException ex)
+    {
+        Console.WriteLine($"Дані відхилено: {ex.Message}");
+    }
+    catch (FileNotFoundException)
+    {
+        Console.WriteLine($"Файл не знайдено: {importPath}");
+    }
+    catch (System.Text.Json.JsonException ex)
+    {
+        Console.WriteLine($"Помилка JSON: {ex.Message}");
+    }
+    catch (IOException ex)
+    {
+        Console.WriteLine($"Помилка читання: {ex.Message}");
+    }
+
+    return 0;
+}
 
 string dataPath = Path.Combine(
     AppContext.BaseDirectory, "data", "library.json");
 
 // ЛР7: доступні підкоманди
+//dod5, підкоманди LINQ-звітів
 string[] commands =
 {
     "report-top",
@@ -100,7 +157,7 @@ if (command != null)
 
     // Демонстраційні видачі
     // Не змінюють стан основного сховища
-    var loans = new List<Loan>();
+    var loans = new List<Loan>(); //dod4
 
     if (books.Count >= 10 &&
     (command == "report-top" || command == "report-low"))
@@ -139,13 +196,13 @@ if (command != null)
         };
     }
 
-    switch (command)
+    switch (command) //dod5, вибір звіту
     {
         // Звіт 1: топ-5 читачів
         case "report-top":
         {
             Console.WriteLine("=== ТОП-5 ЧИТАЧІВ ===");
-            Console.WriteLine($"{"Читач",-15} {"Видачі",10}");
+            Console.WriteLine($"{"Читач",-15} {"Видачі",10}"); //dod5, вирівнювання
 
             foreach (var row in ReportService.TopReaders(loans, 5))
             {
@@ -218,7 +275,7 @@ if (command != null)
         }
 
         // Демонстрація відкладеного виконання
-        case "report-deferred":
+        case "report-deferred": //dod6
         {
             Console.WriteLine("=== ВІДКЛАДЕНЕ ВИКОНАННЯ ===");
 
@@ -229,7 +286,7 @@ if (command != null)
             };
 
             // Створення запиту без негайного виконання
-            var query = ReportService.AvailableBooks(source);
+            var query = ReportService.AvailableBooks(source); //dod6 створення запиту
 
             Console.WriteLine($"До змін: {query.Count()}");
 

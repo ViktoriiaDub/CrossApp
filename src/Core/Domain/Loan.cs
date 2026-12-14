@@ -81,7 +81,7 @@ public sealed class Loan
         };
 
         if (error is not null)
-            throw new InvalidOperationException(error);
+            throw new DomainException(error);
     }
 
     public LoanDto ToDto() => new(Id, CopyId, ReaderId, IssuedOn, ReturnedOn, Status);

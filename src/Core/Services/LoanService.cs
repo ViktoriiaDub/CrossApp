@@ -19,7 +19,7 @@ public sealed class LoanService(ILibraryStore store)
     private int _nextLoanNumber = 1;
 
     //dod2
-    public event EventHandler<LibraryChangedEventArgs>? Changed; //dod2
+    public event EventHandler<LibraryChangedEventArgs>? Changed; //
 
     private void OnChanged(LibraryChangeKind kind, string copyId, string? readerId = null, DateTime? dueDate = null) =>
         Changed?.Invoke(this, new LibraryChangedEventArgs(kind, copyId, readerId, dueDate));
@@ -45,11 +45,11 @@ public sealed class LoanService(ILibraryStore store)
     public Loan IssueBook(string copyId, string readerId, DateTime issuedOn)
     {
         var copy = _store.GetById(copyId)
-            ?? throw new InvalidOperationException($"Примірник з id={copyId} не знайдено у сховищі.");
+            ?? throw new DomainException($"Примірник з id={copyId} не знайдено у сховищі.");
 
         int open = CountOpenLoans(readerId);
         if (open >= MaxOpenLoansPerReader)
-            throw new InvalidOperationException(
+            throw new DomainException(
                 $"Читач '{readerId}' уже має {open} відкритих видач (ліміт {MaxOpenLoansPerReader}): " +
                 $"примірник {copyId} видати не можна");
 
@@ -72,7 +72,7 @@ public sealed class LoanService(ILibraryStore store)
     public void ReturnBook(string loanId, string copyId, DateTime returnedOn)
     {
         var copy = _store.GetById(copyId)
-            ?? throw new InvalidOperationException($"Примірник з id={copyId} не знайдено.");
+            ?? throw new DomainException($"Примірник з id={copyId} не знайдено.");
 
         var loan = GetLoan(loanId, copy);
         EnsureCopyIssued(copy);
@@ -89,7 +89,7 @@ public sealed class LoanService(ILibraryStore store)
     public void CancelLoan(string loanId, string copyId)
     {
         var copy = _store.GetById(copyId)
-            ?? throw new InvalidOperationException($"Примірник з id={copyId} не знайдено.");
+            ?? throw new DomainException($"Примірник з id={copyId} не знайдено.");
 
         var loan = GetLoan(loanId, copy);
         EnsureCopyIssued(copy);
@@ -101,7 +101,32 @@ public sealed class LoanService(ILibraryStore store)
 
         OnChanged(LibraryChangeKind.LoanCanceled, copy.Id, loan.ReaderId);
     }
+// ЛР8: асинхронний імпорт книг
+public async Task<int> ImportAsync(
+    IBookImporter importer,
+    string path,
+    CancellationToken ct = default)
+{
+    var items = await importer.LoadAsync(path, ct);
 
+    var added = 0;
+
+    foreach (var item in items)
+    {
+        ct.ThrowIfCancellationRequested();
+
+        if (_store.GetById(item.Id) is not null)
+            continue;
+
+        _store.Add(item);
+
+        OnChanged(LibraryChangeKind.BookAdded, item.Id);
+
+        added++;
+    }
+
+    return added;
+}
     public IReadOnlyList<BookCopy> AllBooks() => _store.List();
 
     public BookCopy? FindBook(string id) => _store.GetById(id);
@@ -115,10 +140,10 @@ public sealed class LoanService(ILibraryStore store)
         ArgumentNullException.ThrowIfNull(copy);
 
         var loan = _loans.FirstOrDefault(l => l.Id == loanId?.Trim())
-            ?? throw new InvalidOperationException($"Видачу '{loanId}' не знайдено");
+            ?? throw new DomainException($"Видачу '{loanId}' не знайдено");
 
         if (loan.CopyId != copy.Id)
-            throw new InvalidOperationException(
+            throw new DomainException(
                 $"Видача '{loan.Id}' стосується примірника {loan.CopyId}, а не {copy.Id}");
 
         return loan;
@@ -127,7 +152,7 @@ public sealed class LoanService(ILibraryStore store)
     private static void EnsureCopyIssued(BookCopy copy)
     {
         if (!copy.IsIssued)
-            throw new InvalidOperationException(
+            throw new DomainException(
                 $"Примірник {copy.Id} уже знаходиться у бібліотеці");
     }
 }
