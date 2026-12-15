@@ -407,7 +407,7 @@ dotnet user-secrets set "Integration:ApiKey" "demo-key" --project src/Cli
 dotnet build
 dotnet test
 ```
-## Лабораторна робота №10 — Minimal API
+## Лабораторна робота №10- Minimal API
 
 Реалізовано REST API для управління каталогом книг
 на основі ASP.NET Core Minimal API (.NET 10).
