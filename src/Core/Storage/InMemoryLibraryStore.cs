@@ -1,37 +1,66 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using System.Collections.Concurrent;
 using Core.Abstractions;
 using Core.Domain;
 
 namespace Core.Storage;
- 
- //оголошення класу +конструтор
-public sealed class InMemoryLibraryStore(IEnumerable<BookCopy>? seed = null) : ILibraryStore
+
+public sealed class InMemoryLibraryStore(
+    IEnumerable<BookCopy>? seed = null) : ILibraryStore
 {
-    //внутрішнє сховище
-    private readonly Dictionary<string, BookCopy> _items =
-        (seed ?? []).ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, BookCopy> _items =
+        new(
+            (seed ?? []).ToDictionary(
+                p => p.Id,
+                StringComparer.OrdinalIgnoreCase),
+            StringComparer.OrdinalIgnoreCase
+        );
 
-    public IReadOnlyList<BookCopy> List() => _items.Values.ToList();
-    //читання даних
-    public BookCopy? GetById(string id) => _items.GetValueOrDefault(id);
-    //зміна даних
-    public void Update(BookCopy item) => _items[item.Id] = item;
+    // Отримання всіх примірників
+    public IReadOnlyList<BookCopy> List() =>
+        _items.Values.ToList();
 
-    public bool Remove(string id) => _items.Remove(id);
+    // Пошук за ID
+    public BookCopy? GetById(string id) =>
+        _items.TryGetValue(id, out var item)
+            ? item
+            : null;
 
+    // Додавання примірника
     public void Add(BookCopy item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (_items.ContainsKey(item.Id))
-            throw new DomainException($"Запис з id={item.Id} уже існує.");
-        _items.Add(item.Id, item);
+
+        if (!_items.TryAdd(item.Id, item))
+            throw new DomainException(
+                $"Запис з id={item.Id} уже існує.");
     }
 
-    public IReadOnlyList<BookCopy> Find(Func<BookCopy, bool> predicate)
-{
-    ArgumentNullException.ThrowIfNull(predicate);
-    return _items.Values.Where(predicate).ToList();
-}
+    // Оновлення наявного примірника
+    public void Update(BookCopy item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        while (true)
+        {
+            if (!_items.TryGetValue(item.Id, out var current))
+                throw new DomainException(
+                    $"Запис з id={item.Id} не знайдено.");
+
+            if (_items.TryUpdate(item.Id, item, current))
+                return;
+        }
+    }
+
+    // Видалення примірника
+    public bool Remove(string id) =>
+        _items.TryRemove(id, out _);
+
+    // Пошук за умовою
+    public IReadOnlyList<BookCopy> Find(
+        Func<BookCopy, bool> predicate)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+
+        return List().Where(predicate).ToList();
+    }
 }

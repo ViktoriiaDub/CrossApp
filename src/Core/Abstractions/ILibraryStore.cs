@@ -1,13 +1,72 @@
-using Core.Domain; 
+using Core.Domain;
+
 namespace Core.Abstractions;
 
-public interface ILibraryStore //оголошення інтерфейсу
+public interface ILibraryStore
 {
-    IReadOnlyList<BookCopy> List(); //повернення записів зі сховища (перегляд без зміни)
-    BookCopy? GetById(string id); //пошук примірника за ідентифікатором 
-    void Add(BookCopy item);//дод. об'єкт BookCopy у сховище і перевіряє id на унікальність
-    void Update(BookCopy item); // зберігає новий стан існуючого об'єкта 
-    bool Remove(string id); //видалення за id, успіх- true, ні-false
+    // Синхронні методи попередніх лабораторних
 
-    IReadOnlyList<BookCopy> Find(Func<BookCopy, bool> predicate); //пошук за делегатом (умова перед. як ф-ція)
+    IReadOnlyList<BookCopy> List();
+
+    BookCopy? GetById(string id);
+
+    void Add(BookCopy item);
+
+    void Update(BookCopy item);
+
+    bool Remove(string id);
+
+    IReadOnlyList<BookCopy> Find(
+        Func<BookCopy, bool> predicate);
+
+
+    // ЛР10: асинхронний контракт
+
+    Task<IReadOnlyList<BookCopy>> ListAsync(
+        CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+
+        return Task.FromResult(List());
+    }
+
+    Task<BookCopy?> GetByIdAsync( //результат- примірник чи null
+        string id,
+        CancellationToken ct = default) //сигнал скасування, default- викликає метод без передачі токена
+    {
+        ct.ThrowIfCancellationRequested(); 
+
+        return Task.FromResult(GetById(id));//створює завершений task із результатом
+    }
+
+    Task AddAsync(
+        BookCopy item,
+        CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+
+        Add(item);
+
+        return Task.CompletedTask;
+    }
+
+    Task UpdateAsync(
+        BookCopy item,
+        CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+
+        Update(item);
+
+        return Task.CompletedTask;
+    }
+
+    Task<bool> RemoveAsync(
+        string id,
+        CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+
+        return Task.FromResult(Remove(id));
+    }
 }

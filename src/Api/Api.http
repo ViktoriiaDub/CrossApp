@@ -1,0 +1,110 @@
+@host = http://localhost:5080
+@id = 1
+
+### 1. Перевірка роботи сервера
+GET {{host}}/health
+
+### 2. Отримання всіх книг
+GET {{host}}/api/books
+
+### 3. Створення книги- 201
+POST {{host}}/api/books
+Content-Type: application/json
+
+{
+    "isbn": "{{id}}",
+    "title": "Гаррі Поттер",
+    "author": "Джоан Роулінг",
+    "year": 1997,
+    "copies": 5
+}
+
+### 4. Отримання книги за ID- 200
+GET {{host}}/api/books/{{id}}
+
+### 5. Фільтрація за автором- 200
+GET {{host}}/api/books?author=Роулінг
+
+### 6. Повторне створення- 409
+POST {{host}}/api/books
+Content-Type: application/json
+
+{
+    "isbn": "{{id}}",
+    "title": "Гаррі Поттер",
+    "author": "Джоан Роулінг",
+    "year": 1997,
+    "copies": 5
+}
+
+### 7. Некоректні дані- 400
+POST {{host}}/api/books
+Content-Type: application/json
+
+{
+    "isbn": "222222222",
+    "title": "",
+    "author": "Автор",
+    "year": 2000,
+    "copies": 0
+}
+
+### 8. Оновлення книги- 200
+PUT {{host}}/api/books/{{id}}
+Content-Type: application/json
+
+{
+    "isbn": "{{id}}",
+    "title": "Гаррі Поттер і філософський камінь",
+    "author": "Джоан Роулінг",
+    "year": 1997,
+    "copies": 8
+}
+
+### 9. Перевірка оновлення- 200
+GET {{host}}/api/books/{{id}}
+
+### 10. Некоректне оновлення- 400
+PUT {{host}}/api/books/{{id}}
+Content-Type: application/json
+
+{
+    "isbn": "{{id}}",
+    "title": "",
+    "author": "Джоан Роулінг",
+    "year": 1997,
+    "copies": 8
+}
+
+### 11. Видалення книги- 204
+DELETE {{host}}/api/books/{{id}}
+
+### 12. Пошук після видалення- 404
+GET {{host}}/api/books/{{id}}
+
+### 13. Повторне видалення- 404
+DELETE {{host}}/api/books/{{id}}
+
+### 14. Перевірка списку- 200
+GET {{host}}/api/books
+
+### 15. Документація OpenAPI
+GET {{host}}/openapi/v1.json
+
+### 16. Створення книги з порожнім JSON- 400
+POST {{host}}/api/books
+Content-Type: application/json
+
+{}
+
+### 17. Неправильний тип даних- 400
+POST {{host}}/api/books
+Content-Type: application/json
+
+{
+    "isbn": "1234567890123",
+    "title": "Гаррі Поттер",
+    "author": "Джоан Роулінг",
+    "year": "abc",
+    "copies": 5
+}

@@ -14,7 +14,8 @@ public record BookCopyDto(
     string Isbn,
     string Title,
     bool IsIssued,
-    int Year = 0 // ЛР7: рік видання
+    int Year = 0,
+    string Author = ""
 );
 
 // для Loan.ToDto / FromDto

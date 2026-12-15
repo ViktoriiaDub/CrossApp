@@ -407,6 +407,101 @@ dotnet user-secrets set "Integration:ApiKey" "demo-key" --project src/Cli
 dotnet build
 dotnet test
 ```
+## Лабораторна робота №10 — Minimal API
+
+Реалізовано REST API для управління каталогом книг
+на основі ASP.NET Core Minimal API (.NET 10).
+
+### Запуск API
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+$env:DOTNET_ENVIRONMENT = "Development"
+dotnet run --project src/Api --no-launch-profile --urls http://localhost:5080
+```
+
+### Документація API
+
+- Scalar: http://localhost:5080/scalar/v1
+- OpenAPI: http://localhost:5080/openapi/v1.json
+- Health check: http://localhost:5080/health
+
+OpenAPI та Scalar доступні лише в режимі Development.
+
+### CRUD-маршрути
+
+| Метод | Маршрут | Призначення |
+|---|---|---|
+| GET | /api/books | Отримання всіх книг |
+| GET | /api/books/{id} | Отримання книги за ID |
+| POST | /api/books | Створення книги |
+| PUT | /api/books/{id} | Оновлення книги |
+| DELETE | /api/books/{id} | Видалення книги |
+| GET | /api/books?author=Rowling | Фільтрація за автором |
+
+### Приклади curl
+
+Отримання всіх книг:
+
+```bash
+curl http://localhost:5080/api/books
+```
+
+Створення книги:
+
+```bash
+curl -i -X POST http://localhost:5080/api/books \
+  -H "Content-Type: application/json" \
+  -d '{"isbn":"9780747532699","title":"Harry Potter","author":"J. K. Rowling","year":1997,"copies":5}'
+```
+
+Отримання книги за ID:
+
+```bash
+curl http://localhost:5080/api/books/9780747532699
+```
+
+Оновлення книги:
+
+```bash
+curl -i -X PUT http://localhost:5080/api/books/9780747532699 \
+  -H "Content-Type: application/json" \
+  -d '{"isbn":"9780747532699","title":"Harry Potter","author":"J. K. Rowling","year":1997,"copies":8}'
+```
+
+Видалення книги:
+
+```bash
+curl -i -X DELETE http://localhost:5080/api/books/9780747532699
+```
+
+### Коди відповідей HTTP
+
+- 200 OK- успішне отримання або оновлення.
+- 201 Created- ресурс створено.
+- 204 No Content- ресурс видалено.
+- 400 Bad Request- некоректні вхідні дані.
+- 404 Not Found-  ресурс не знайдено.
+- 409 Conflict- конфлікт даних.
+
+### Особливості реалізації
+
+- Dependency Injection (DI).
+- Окремі DTO для запитів та відповідей.
+- Валідація вхідних даних.
+- Стандартизовані помилки ProblemDetails.
+- Асинхронні методи та CancellationToken.
+- Зберігання даних в оперативній пам'яті.
+- Тестування через Scalar та Api.http.
+
+Після перезапуску API дані в оперативній пам'яті очищуються.
+
+### Збірка та тестування
+
+```powershell
+dotnet build
+dotnet test
+```
 
 
 ## Структура Solution

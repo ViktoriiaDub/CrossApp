@@ -7,28 +7,36 @@ public sealed class BookCopy
     public string Id { get; }
     public string Isbn { get; }
     public string Title { get; }
+    public string Author { get; }
     public bool IsIssued { get; private set; }
 
     // ЛР7: рік видання
     public int Year { get; }
 
-    private BookCopy(string id, string isbn, string title,
-        bool isIssued, int year)
-    {
-        Id = id;
-        Isbn = isbn;
-        Title = title;
-        IsIssued = isIssued;
-        Year = year;
-    }
-
-    // Фабричний метод з перевіркою інваріантів
-    public static BookCopy Create(
+    private BookCopy(
         string id,
         string isbn,
         string title,
-        bool isIssued = false,
-        int year = 0)
+        bool isIssued,
+        int year,
+        string author)
+{
+     Id = id;
+    Isbn = isbn;
+    Title = title;
+    IsIssued = isIssued;
+    Year = year;
+    Author = author;
+}
+
+    // Фабричний метод з перевіркою інваріантів
+    public static BookCopy Create(
+    string id,
+    string isbn,
+    string title,
+    bool isIssued = false,
+    int year = 0,
+    string author = "")
     {
         if (string.IsNullOrWhiteSpace(id))
             throw new ArgumentException(
@@ -49,12 +57,13 @@ public sealed class BookCopy
                 nameof(year), "Некоректний рік видання");
 
         return new BookCopy(
-            id.Trim(),
-            isbn.Trim().ToUpperInvariant(),
-            title.Trim(),
-            isIssued,
-            year
-        );
+        id.Trim(),
+        isbn.Trim().ToUpperInvariant(),
+        title.Trim(),
+        isIssued,
+        year,
+        author.Trim()
+);
     }
 
     // Видача примірника
@@ -79,10 +88,17 @@ public sealed class BookCopy
 
     // Перетворення сутності у DTO
     public BookCopyDto ToDto() =>
-        new(Id, Isbn, Title, IsIssued, Year);
+    new(Id, Isbn, Title, IsIssued, Year, Author);
 
     public static BookCopy FromDto(BookCopyDto dto) =>
-        Create(dto.Id, dto.Isbn, dto.Title, dto.IsIssued, dto.Year);
+     Create(
+        dto.Id,
+        dto.Isbn,
+        dto.Title,
+        dto.IsIssued,
+        dto.Year,
+        dto.Author
+    );
 
     public override string ToString() =>
         $"{Id} [{Isbn}] {Title} — " +
